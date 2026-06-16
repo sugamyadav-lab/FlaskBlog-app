@@ -10,14 +10,17 @@ spec:
     image: python:3.12
     command: ['cat']
     tty: true
+
   - name: kaniko
     image: gcr.io/kaniko-project/executor:v1.23.2-debug
     command: ['cat']
     tty: true
+
   - name: trivy
     image: aquasec/trivy:latest
     command: ['cat']
     tty: true
+
   - name: git
     image: alpine/git:2.49.0
     command: ['cat']
@@ -85,7 +88,12 @@ spec:
         stage('SonarQube Analysis') {
             steps {
                 container('python') {
-                    withSonarQubeEnv("${SONAR_SERVER}", envOnly: true) {
+                    sh '''
+                        python -m pip install --upgrade pip
+                        pip install pysonar
+                    '''
+
+                    withSonarQubeEnv(installationName: 'SonarQube') {
                         sh '''
                             pysonar \
                               --sonar-host-url="$SONAR_HOST_URL" \
@@ -109,12 +117,12 @@ spec:
             steps {
                 container('kaniko') {
                     sh '''
-                        mkdir -p /workspace/out
+                        mkdir -p "$WORKSPACE/out"
                         /kaniko/executor \
                           --context "dir://$WORKSPACE" \
                           --dockerfile "$WORKSPACE/Dockerfile" \
                           --destination "$APP_IMAGE:$IMAGE_TAG" \
-                          --tar-path "/workspace/out/flaskblog-image.tar" \
+                          --tar-path "$WORKSPACE/out/flaskblog-image.tar" \
                           --no-push
                     '''
                 }
@@ -126,7 +134,7 @@ spec:
                 container('trivy') {
                     sh '''
                         trivy image \
-                          --input /workspace/out/flaskblog-image.tar \
+                          --input "$WORKSPACE/out/flaskblog-image.tar" \
                           --severity HIGH,CRITICAL \
                           --exit-code 1
                     '''
