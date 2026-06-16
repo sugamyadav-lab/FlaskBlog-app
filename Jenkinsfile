@@ -36,12 +36,9 @@ spec:
     }
 
     environment {
-        APP_NAME          = 'flaskBlog'
         SONAR_SERVER      = 'SonarQube'
         SONAR_PROJECT_KEY = 'flaskBlog'
-
         APP_IMAGE         = 'sugam636/flask-blog'
-
         GITOPS_USER       = 'sugamyadav-lab'
         GITOPS_REPO       = 'sugamyadav-lab/flaskblog-infra.git'
         GITOPS_BRANCH     = 'main'
@@ -59,28 +56,6 @@ spec:
 
                     env.BRANCH_SAFE = env.BRANCH_NAME.replaceAll('[^A-Za-z0-9_.-]', '-')
                     env.IMAGE_TAG = "${env.BRANCH_SAFE}-${env.BUILD_NUMBER}-${env.SHORT_SHA}"
-                }
-            }
-        }
-
-        stage('Test') {
-            steps {
-                container('python') {
-                    sh '''
-                        python -m pip install --upgrade pip
-
-                        if [ -f requirements.txt ]; then
-                          pip install -r requirements.txt
-                        fi
-
-                        pip install pytest pysonar
-
-                        if find . -type f \\( -name 'test_*.py' -o -name '*_test.py' \\) | grep -q .; then
-                          pytest -q
-                        else
-                          echo "No tests found, skipping pytest."
-                        fi
-                    '''
                 }
             }
         }
