@@ -60,6 +60,32 @@ spec:
             }
         }
 
+        
+        stage('Debug Sonar Connectivity') {
+            steps {
+                container('python') {
+                    withSonarQubeEnv(installationName: 'SonarQube') {
+                        sh '''
+                            echo "SONAR_HOST_URL=$SONAR_HOST_URL"
+        
+                            python -m pip install requests >/dev/null 2>&1 || true
+        
+                            python - <<'EOF'
+        import requests, os
+        url=os.environ["SONAR_HOST_URL"] + "/api/server/version"
+        print("Testing:", url)
+        r=requests.get(url, verify=False, timeout=20)
+        print("Status:", r.status_code)
+        print("Response:", r.text)
+        EOF
+                        '''
+                    }
+                }
+            }
+        }
+
+
+
         stage('SonarQube Analysis') {
             steps {
                 container('python') {
